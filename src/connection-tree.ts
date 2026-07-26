@@ -217,7 +217,7 @@ export class ConnectionTree {
 
     const hasChildren = conn.children && conn.children.length > 0;
     const expandIcon = hasChildren ? (conn.expanded ? '▼' : '▶') : '•';
-    const icon = this.getConnectionIcon(conn.type);
+    const icon = this.getConnectionIcon(conn);
 
     element.innerHTML = `
       <div class="connection-row" data-id="${conn.id}" style="
@@ -285,17 +285,24 @@ export class ConnectionTree {
     return element;
   }
 
-  private getConnectionIcon(type: string): string {
+  private getConnectionIcon(conn: Connection): string {
     const icons: Record<string, string> = {
       local: '⌨',
       ssh: '🔒',
-      ftp: '📂',
-      sftp: '🔐',
       telnet: '📞',
       vnc: '🖥',
       rdp: '🖥',
     };
-    return icons[type] || '?';
+    
+    // Different icons for FTP vs FTPS vs SFTP
+    if (conn.type === 'ftp') {
+      return conn.secure ? '🔒 📂' : '📂';
+    }
+    if (conn.type === 'sftp') {
+      return '🔐';
+    }
+    
+    return icons[conn.type] || '?';
   }
 
   private toggleExpanded(conn: Connection): void {
@@ -341,6 +348,7 @@ export class ConnectionTree {
       max-width: 900px;
       height: 80%;
       background: var(--bg-primary);
+      color: var(--text-primary);
       border-radius: 8px;
       overflow: hidden;
     `;

@@ -404,3 +404,34 @@
 .connection-row {
   transition: background 0.15s, color 0.15s;
 }
+
+/* FTP Browser Styles */
+.ftp-browser {
+  color: var(--text-primary);
+}
+
+.ftp-file-item:hover {
+  background: var(--bg-tertiary);
+}
+
+.ftp-browser button {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 4px 8px;
+  transition: background 0.15s;
+}
+
+.ftp-browser button:hover {
+  background: var(--accent-hover);
+}
+
+#ftp-file-list {
+  color: var(--text-primary);
+}
+
+#ftp-file-list .ftp-file-item span {
+  color: var(--text-primary);
+}

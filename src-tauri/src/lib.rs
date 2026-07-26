@@ -268,6 +268,9 @@ pub fn run() {
             ftp::ftp_make_directory,
             ftp::ftp_remove_directory,
             ftp::close_ftp_session,
+            ftp::ftp_rename,
+            ftp::ftp_preview_file,
+            ftp::ftp_get_file_info,
             sftp::create_sftp_session,
             sftp::sftp_list_directory,
             sftp::sftp_download_file,
@@ -276,6 +279,9 @@ pub fn run() {
             sftp::sftp_make_directory,
             sftp::sftp_remove_directory,
             sftp::close_sftp_session,
+            sftp::sftp_rename,
+            sftp::sftp_preview_file,
+            sftp::sftp_get_file_info,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

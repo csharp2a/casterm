@@ -43,6 +43,7 @@ pub struct SftpFileInfo {
     pub size: u64,
     pub is_dir: bool,
     pub modified: Option<u64>,
+    pub permissions: Option<u32>,
 }
 
 #[tauri::command]
@@ -143,6 +144,7 @@ pub async fn sftp_list_directory(
                     size: stat.size.unwrap_or(0),
                     is_dir: stat.is_dir(),
                     modified: stat.mtime.map(|t| t as u64),
+                    permissions: stat.perm,
                 })
             })
             .collect();
@@ -276,4 +278,96 @@ pub async fn close_sftp_session(
 
     // Session will be dropped, closing SFTP and SSH connections
     Ok(())
+}
+
+#[tauri::command]
+pub async fn sftp_rename(
+    state: tauri::State<'_, Arc<SftpState>>,
+    id: u32,
+    old_path: String,
+    new_path: String,
+) -> Result<(), String> {
+    let session = {
+        let sessions = state.sessions.lock();
+        sessions.get(&id).cloned().ok_or("SFTP session not found")?
+    };
+
+    tokio::task::spawn_blocking(move || {
+        let sftp = session.sftp.lock();
+        
+        sftp.rename(
+            std::path::Path::new(&old_path),
+            std::path::Path::new(&new_path),
+            None,
+        ).map_err(|e| format!("Failed to rename: {}", e))?;
+
+        Ok(())
+    }).await.map_err(|e| format!("Task failed: {}", e))?
+}
+
+#[tauri::command]
+pub async fn sftp_preview_file(
+    state: tauri::State<'_, Arc<SftpState>>,
+    id: u32,
+    remote_path: String,
+    max_bytes: Option<usize>,
+) -> Result<String, String> {
+    let session = {
+        let sessions = state.sessions.lock();
+        sessions.get(&id).cloned().ok_or("SFTP session not found")?
+    };
+
+    let max_bytes = max_bytes.unwrap_or(4096);
+
+    tokio::task::spawn_blocking(move || {
+        let sftp = session.sftp.lock();
+        
+        let mut file = sftp.open(std::path::Path::new(&remote_path))
+            .map_err(|e| format!("Failed to open file: {}", e))?;
+        
+        let mut buffer = vec![0u8; max_bytes];
+        let bytes_read = file.read(&mut buffer)
+            .map_err(|e| format!("Failed to read file: {}", e))?;
+        
+        buffer.truncate(bytes_read);
+        
+        // Try to convert to UTF-8 string
+        match String::from_utf8(buffer) {
+            Ok(text) => Ok(text),
+            Err(_) => Err("File is not a valid text file".to_string()),
+        }
+    }).await.map_err(|e| format!("Task failed: {}", e))?
+}
+
+#[tauri::command]
+pub async fn sftp_get_file_info(
+    state: tauri::State<'_, Arc<SftpState>>,
+    id: u32,
+    path: String,
+) -> Result<SftpFileInfo, String> {
+    let session = {
+        let sessions = state.sessions.lock();
+        sessions.get(&id).cloned().ok_or("SFTP session not found")?
+    };
+
+    tokio::task::spawn_blocking(move || {
+        let sftp = session.sftp.lock();
+        
+        let stat = sftp.stat(std::path::Path::new(&path))
+            .map_err(|e| format!("Failed to get file info: {}", e))?;
+        
+        let file_name = std::path::Path::new(&path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(&path)
+            .to_string();
+        
+        Ok(SftpFileInfo {
+            name: file_name,
+            size: stat.size.unwrap_or(0),
+            is_dir: stat.is_dir(),
+            modified: stat.mtime.map(|t| t as u64),
+            permissions: stat.perm,
+        })
+    }).await.map_err(|e| format!("Task failed: {}", e))?
 }
