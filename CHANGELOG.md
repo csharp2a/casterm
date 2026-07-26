@@ -7,6 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-07-26
+
+### Phase 1 Complete: FTP/FTPS/SFTP Implementation
+
+Major release completing Phase 1 of the development roadmap with full file transfer capabilities and enhanced file browser.
+
+#### Added
+
+**FTPS Support**
+- Full FTPS (FTP over TLS/SSL) encryption using `native-tls`
+- Toggle in connection dialog for secure FTP connections
+- Automatic TLS handshake and secure data channel
+- Unified stream wrapper for both FTP and FTPS
+
+**Enhanced File Operations**
+- File rename functionality (✏ icon)
+- File preview for text files (👁 icon, up to 8KB)
+- File info retrieval (size, permissions, modification date)
+- Batch file uploads (multiple files at once)
+
+**Navigation & UI**
+- Breadcrumb navigation (🏠 / home / user / docs)
+- Tree view sidebar (🌲 toggle button) for directory browsing
+- Parent directory navigation (⬆ button)
+- Home button to jump to root directory
+- Column sorting (Name, Size, Modified)
+
+**Theme & Accessibility**
+- Theme-aware text colors for file browser
+- White text on dark themes, dark text on light themes
+- Progress indicators with transfer speed display
+- File type icons based on extension (📝📄🖼🎵)
+- Visual distinction for connection types:
+  - FTP: 📂 (open folder)
+  - FTPS: 🔒 📂 (lock + folder)
+  - SFTP: 🔐 (closed lock with key)
+
+**Drag & Drop**
+- Drag-and-drop file uploads into browser
+- Visual drop overlay indicator
+- Progress tracking for uploads
+
+#### Technical Details
+
+**New Dependencies:**
+- `native-tls` ^0.2 - TLS/SSL support for FTPS
+- `chrono` ^0.4 - Date/time handling for file metadata
+
+**New Files:**
+- `PHASES.md` - Development roadmap document
+
+**Updated Files:**
+- `src-tauri/src/ftp.rs` - Complete rewrite with FTPS support (+291 lines)
+- `src-tauri/src/sftp.rs` - Added rename, preview, file info (+94 lines)
+- `src/ftp-browser.ts` - Enhanced UI with all new features (+726 lines)
+- `src/connection-tree.ts` - Icon differentiation and modal improvements
+- `src/styles.css` - FTP browser theme styles
+- `README.md` - Updated documentation
+
+**Lines of Code:**
+- Rust (backend): ~1,400 lines (+400)
+- TypeScript (frontend): ~2,800 lines (+700)
+- **Total: ~4,200 lines** (+1,100)
+
 ## [0.9.5] - 2026-07-10
 
 ### Fixed
