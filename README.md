@@ -2,46 +2,48 @@
 
 A modern, cross-platform connection and terminal manager built with Tauri 2, Rust, and xterm.js. Designed for speed, simplicity, and productivity.
 
-![Version](https://img.shields.io/badge/version-0.9.5-blue)
+![Version](https://img.shields.io/badge/version-0.9.6-blue)
 > See [BUILD.md](BUILD.md) for build instructions.
 ![License](https://img.shields.io/badge/license-GPL%20v3-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 
 ## Features
 
-### Phase 1 (Current)
+### Phase 1 (Complete ✅)
 - ✅ **Multi-tab terminal support** - Work with multiple sessions
 - ✅ **PTY management** - Native pseudoterminal via `portable-pty`
 - ✅ **xterm.js rendering** - WebGL-accelerated terminal with 256 colors
 - ✅ **Connection tree** - Organize local and remote connections
 - ✅ **Cross-platform** - Windows (ConPTY), Linux (forkpty)
 - ✅ **Keyboard shortcuts** - Ctrl+T new tab, Ctrl+W close tab
-
-### Phase 2 (New)
 - ✅ **SSH connections** - Full SSH client with password and key auth
-- ✅ **FTP/FTPS client** - Browse, upload, download files via FTP
-- ✅ **SFTP client** - SSH File Transfer Protocol support
-- ✅ **Settings system** - Persistent user preferences with working Save/Cancel/Reset
-- ✅ **Themes** - Ubuntu Aubergine (default), Classic Dark, Light, and custom colors
+- ✅ **FTP/FTPS/SFTP client** - Full file browser with secure connections
+  - ✅ FTPS (TLS/SSL) encryption
+  - ✅ File operations (list, upload, download, rename, delete)
+  - ✅ Drag-and-drop uploads
+  - ✅ File preview for text files
+  - ✅ Breadcrumb and tree view navigation
+  - ✅ Transfer speed indicators
+- ✅ **Settings system** - Persistent user preferences with Save/Cancel/Reset
+- ✅ **Themes** - Ubuntu Aubergine, Classic Dark, Light, and custom colors
 - ✅ **Resizable sidebar** - Drag to resize connections panel
 - ✅ **Connection dialog** - Rich UI for configuring connections
 - ✅ **Search/filter** - Find connections quickly
 - ✅ **Import/export** - Backup and share connection configs
 - ✅ **Copy/paste** - Clipboard integration with keyboard shortcuts
-- ✅ **Improved UI** - Better styling and hover actions
 - ✅ **Folder management** - Organize connections in folders
 - ✅ **Session saving** - Export terminal output to file
-- ✅ **Theme customization** - Ubuntu Aubergine default with custom color support
-- ✅ **Resizable sidebar** - Drag to resize connections panel
 - ✅ **Encryption** - Master password with AES-256-GCM for connection data
 
-### Planned (Future Phases)
-- ✅ **FTP client** - Browse, upload, download files via FTP
-- RDP/VNC integration
-- Expect scripting automation
-- KeePassXC integration
-- Cluster connections
-- Session logging
+### Phase 2 (Next)
+- 🔄 **SSH tunneling** - Port forwarding and proxy jump
+- 🔄 **RDP/VNC integration** - Remote desktop support
+- 📝 **Expect scripting** - Automation for connection sequences
+
+### Phase 3 (Future)
+- 📝 **KeePassXC integration** - Password manager support
+- 📝 **Cluster connections** - Multi-server management
+- 📝 **Session logging** - Record and replay terminal sessions
 
 ## Architecture
 
@@ -217,6 +219,25 @@ Organize your connections into folders for easy access:
 2. Select the folder from the "Folder" dropdown
 3. Save - the connection is placed in that folder
 
+## Connection Type Icons
+
+Each connection type has a distinct icon for easy identification:
+
+| Type | Icon | Description |
+|------|------|-------------|
+| Local Shell | ⌨ | Local terminal session |
+| SSH | 🔒 | Secure Shell connection |
+| FTP | 📂 | File Transfer Protocol (plain) |
+| FTPS | 🔒 📂 | FTP over TLS/SSL (secure) |
+| SFTP | 🔐 | SSH File Transfer Protocol |
+| Telnet | 📞 | Telnet connection |
+| VNC/RDP | 🖥 | Remote desktop |
+
+**Icon Legend:**
+- 📂 = Unencrypted FTP
+- 🔒 📂 = Encrypted FTPS (TLS/SSL)
+- 🔐 = SFTP (over SSH)
+
 ## Settings & Customization
 
 Press `Ctrl+,` or click the ⚙ button in the toolbar to open Settings.
@@ -282,7 +303,7 @@ Browse and transfer files via FTP, FTPS, or SFTP:
 ### FTP/FTPS Connections
 1. Create a new connection with type "FTP"
 2. Enter host, port (default: 21), username, and password
-3. Check "Use FTPS (TLS/SSL)" for secure connections (coming soon)
+3. Check "Use FTPS (TLS/SSL)" for secure connections
 4. Click the FTP connection in the sidebar to open the browser
 
 ### SFTP Connections
@@ -292,12 +313,18 @@ Browse and transfer files via FTP, FTPS, or SFTP:
 4. Click the SFTP connection to open the file browser
 
 ### File Browser Features
-- **Browse directories** - Double-click folders to navigate
+- **Browse directories** - Double-click folders or use breadcrumbs to navigate
+- **Tree view** - Toggle 🌲 for a sidebar directory tree
+- **Theme-aware styling** - Readable text on all themes (dark/light)
 - **Download files** - Click the ⬇ button next to any file
-- **Upload files** - Click ⬆ Upload button to select local files
+- **Upload files** - Click ⬆ Upload button or drag-and-drop files
+- **File preview** - Click 👁 to preview text files
+- **Rename items** - Click ✏ to rename files or folders
 - **Create folders** - Click 📁+ to create new directories
 - **Delete items** - Click 🗑 to delete files or folders
-- **File sizes** - See file sizes in human-readable format
+- **Sort columns** - Click headers to sort by name, size, or date
+- **Progress indicators** - See upload/download progress with speed
+- **File type icons** - Visual icons for different file types
 
 ### Protocol Differences
 | Protocol | Port | Security | Use Case |
@@ -342,17 +369,19 @@ GNU General Public License v3.0 or later (GPL-3.0-or-later) - see [LICENSE](LICE
 
 ## Roadmap
 
-See [CHANGELOG.md](CHANGELOG.md) for detailed version history and planned features.
+See [CHANGELOG.md](CHANGELOG.md) and [PHASES.md](PHASES.md) for detailed planning.
+
+### Phase 2 (In Progress)
+- SSH tunneling/proxy jump
+- RDP/VNC support
+- Expect scripting automation
 
 ### Phase 3 (Planned)
-- SFTP file transfer
-- RDP/VNC support
-- SSH tunneling/proxy jump
-- Expect scripting
-- Session recording
+- KeePassXC integration
+- Session recording and replay
+- Cluster connections
 
 ### Phase 4 (Future)
-- KeePassXC integration
-- Credential encryption
-- Cluster operations
 - Plugin system
+- Multi-user collaboration
+- AI assistant
