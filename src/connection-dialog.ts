@@ -1,4 +1,4 @@
-import { Connection } from './connection-tree';
+import { Connection, TunnelConfig, ProxyJumpConfig } from './connection-tree';
 
 export class ConnectionDialog {
   private overlay: HTMLElement;
@@ -7,6 +7,7 @@ export class ConnectionDialog {
   private connection: Connection;
   private isEdit: boolean;
   private folders: Connection[];
+  private tunnels: TunnelConfig[] = [];
 
   constructor(
     onSave: (conn: Connection, folderId?: string) => void,
@@ -24,6 +25,9 @@ export class ConnectionDialog {
       port: 22,
       username: '',
     };
+
+    // Initialize tunnels from existing connection
+    this.tunnels = this.connection.tunnels ? [...this.connection.tunnels] : [];
 
     this.createDialog();
   }
@@ -173,6 +177,45 @@ export class ConnectionDialog {
                 <small style="display: block; margin-top: 4px; font-size: 11px; color: var(--text-secondary);">Example: /home/user/.ssh/id_rsa or ~/.ssh/id_ed25519</small>
               </div>
             </div>
+
+            <div id="proxy-jump-section" style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <label style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Proxy Jump (Bastion)</label>
+                <button type="button" id="btn-toggle-proxy" style="padding: 4px 12px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); cursor: pointer; font-size: 12px;">${this.connection.proxy_jump ? 'Remove' : 'Add'}</button>
+              </div>
+              <div id="proxy-jump-fields" style="display: ${this.connection.proxy_jump ? 'flex' : 'none'}; flex-direction: column; gap: 8px;">
+                <div class="form-group" style="margin-bottom: 8px;">
+                  <label style="display: block; margin-bottom: 4px; font-size: 11px; color: var(--text-secondary);">Jump Host</label>
+                  <input type="text" id="proxy-host" value="${this.connection.proxy_jump?.host || ''}" placeholder="bastion.example.com" style="width: 100%; padding: 6px 8px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); font-size: 12px;">
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <div class="form-group" style="flex: 1;">
+                    <label style="display: block; margin-bottom: 4px; font-size: 11px; color: var(--text-secondary);">Port</label>
+                    <input type="number" id="proxy-port" value="${this.connection.proxy_jump?.port || 22}" style="width: 100%; padding: 6px 8px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); font-size: 12px;">
+                  </div>
+                  <div class="form-group" style="flex: 2;">
+                    <label style="display: block; margin-bottom: 4px; font-size: 11px; color: var(--text-secondary);">Username</label>
+                    <input type="text" id="proxy-username" value="${this.connection.proxy_jump?.username || ''}" placeholder="jump-user" style="width: 100%; padding: 6px 8px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); font-size: 12px;">
+                  </div>
+                </div>
+                <div class="form-group" style="margin-bottom: 8px;">
+                  <label style="display: block; margin-bottom: 4px; font-size: 11px; color: var(--text-secondary);">Password (optional)</label>
+                  <input type="password" id="proxy-password" value="${this.connection.proxy_jump?.password || ''}" placeholder="Leave empty to use key auth" style="width: 100%; padding: 6px 8px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); font-size: 12px;">
+                </div>
+              </div>
+              <small style="display: block; margin-top: 8px; font-size: 11px; color: var(--text-secondary);">Connect through a bastion/jump host</small>
+            </div>
+
+            <div id="tunnel-section" style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <label style="font-size: 13px; font-weight: 600; color: var(--text-primary);">SSH Tunnels</label>
+                <button type="button" id="btn-add-tunnel" style="padding: 4px 12px; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); cursor: pointer; font-size: 12px;">+ Add Tunnel</button>
+              </div>
+              <div id="tunnels-list" style="display: flex; flex-direction: column; gap: 8px;">
+                <!-- Tunnels will be added here dynamically -->
+              </div>
+              <small style="display: block; margin-top: 8px; font-size: 11px; color: var(--text-secondary);">Configure port forwarding (local, remote, or SOCKS proxy)</small>
+            </div>
           </div>
 
           <div id="ftp-extra-fields" style="display: ${type === 'ftp' ? 'block' : 'none'};">
@@ -254,9 +297,131 @@ export class ConnectionDialog {
 
     cancelBtn?.addEventListener('click', () => this.close());
 
+    // Proxy jump toggle
+    const proxyToggleBtn = this.dialog.querySelector('#btn-toggle-proxy');
+    const proxyFields = this.dialog.querySelector('#proxy-jump-fields') as HTMLElement;
+    proxyToggleBtn?.addEventListener('click', () => {
+      const isVisible = proxyFields.style.display !== 'none';
+      proxyFields.style.display = isVisible ? 'none' : 'flex';
+      (proxyToggleBtn as HTMLButtonElement).textContent = isVisible ? 'Add' : 'Remove';
+    });
+
     form?.addEventListener('submit', (e) => {
       e.preventDefault();
       this.save();
+    });
+
+    // Tunnel management
+    const addTunnelBtn = this.dialog.querySelector('#btn-add-tunnel');
+    addTunnelBtn?.addEventListener('click', () => this.addTunnel());
+
+    // Render existing tunnels
+    this.renderTunnels();
+  }
+
+  private addTunnel(): void {
+    const tunnel: TunnelConfig = {
+      id: `tunnel-${Date.now()}`,
+      tunnel_type: 'local',
+      local_host: 'localhost',
+      local_port: 0,
+      remote_host: '',
+      remote_port: 0,
+    };
+    this.tunnels.push(tunnel);
+    this.renderTunnels();
+  }
+
+  private removeTunnel(id: string): void {
+    this.tunnels = this.tunnels.filter(t => t.id !== id);
+    this.renderTunnels();
+  }
+
+  private renderTunnels(): void {
+    const container = this.dialog.querySelector('#tunnels-list');
+    if (!container) return;
+
+    if (this.tunnels.length === 0) {
+      container.innerHTML = '<div style="color: var(--text-secondary); font-size: 12px; font-style: italic;">No tunnels configured</div>';
+      return;
+    }
+
+    container.innerHTML = this.tunnels.map(tunnel => `
+      <div class="tunnel-item" data-id="${tunnel.id}" style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--bg-tertiary); border-radius: 4px; border: 1px solid var(--border-color);">
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <select class="tunnel-type" style="flex: 1; padding: 4px 8px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); font-size: 12px;">
+            <option value="local" ${tunnel.tunnel_type === 'local' ? 'selected' : ''}>Local → Remote</option>
+            <option value="remote" ${tunnel.tunnel_type === 'remote' ? 'selected' : ''}>Remote → Local</option>
+            <option value="dynamic" ${tunnel.tunnel_type === 'dynamic' ? 'selected' : ''}>SOCKS Proxy</option>
+          </select>
+          <button type="button" class="btn-remove-tunnel" style="padding: 4px 8px; background: transparent; border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-secondary); cursor: pointer; font-size: 12px;">✕</button>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <div style="flex: 1;">
+            <label style="display: block; font-size: 10px; color: var(--text-secondary); margin-bottom: 2px;">Local Host:Port</label>
+            <div style="display: flex; gap: 4px;">
+              <input type="text" class="tunnel-local-host" value="${tunnel.local_host}" placeholder="localhost" style="flex: 2; padding: 4px 8px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); font-size: 12px;">
+              <input type="number" class="tunnel-local-port" value="${tunnel.local_port || ''}" placeholder="Port" style="flex: 1; padding: 4px 8px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); font-size: 12px;">
+            </div>
+          </div>
+        </div>
+        ${tunnel.tunnel_type !== 'dynamic' ? `
+        <div style="display: flex; gap: 8px;">
+          <div style="flex: 1;">
+            <label style="display: block; font-size: 10px; color: var(--text-secondary); margin-bottom: 2px;">Remote Host:Port</label>
+            <div style="display: flex; gap: 4px;">
+              <input type="text" class="tunnel-remote-host" value="${tunnel.remote_host || ''}" placeholder="Remote host" style="flex: 2; padding: 4px 8px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); font-size: 12px;">
+              <input type="number" class="tunnel-remote-port" value="${tunnel.remote_port || ''}" placeholder="Port" style="flex: 1; padding: 4px 8px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); font-size: 12px;">
+            </div>
+          </div>
+        </div>
+        ` : ''}
+      </div>
+    `).join('');
+
+    // Attach event listeners to tunnel items
+    container.querySelectorAll('.tunnel-item').forEach(item => {
+      const id = item.getAttribute('data-id')!;
+      
+      item.querySelector('.btn-remove-tunnel')?.addEventListener('click', () => {
+        this.removeTunnel(id);
+      });
+
+      item.querySelector('.tunnel-type')?.addEventListener('change', (e) => {
+        const tunnel = this.tunnels.find(t => t.id === id);
+        if (tunnel) {
+          tunnel.tunnel_type = (e.target as HTMLSelectElement).value as 'local' | 'remote' | 'dynamic';
+          this.renderTunnels();
+        }
+      });
+
+      item.querySelector('.tunnel-local-host')?.addEventListener('change', (e) => {
+        const tunnel = this.tunnels.find(t => t.id === id);
+        if (tunnel) {
+          tunnel.local_host = (e.target as HTMLInputElement).value;
+        }
+      });
+
+      item.querySelector('.tunnel-local-port')?.addEventListener('change', (e) => {
+        const tunnel = this.tunnels.find(t => t.id === id);
+        if (tunnel) {
+          tunnel.local_port = parseInt((e.target as HTMLInputElement).value) || 0;
+        }
+      });
+
+      item.querySelector('.tunnel-remote-host')?.addEventListener('change', (e) => {
+        const tunnel = this.tunnels.find(t => t.id === id);
+        if (tunnel) {
+          tunnel.remote_host = (e.target as HTMLInputElement).value;
+        }
+      });
+
+      item.querySelector('.tunnel-remote-port')?.addEventListener('change', (e) => {
+        const tunnel = this.tunnels.find(t => t.id === id);
+        if (tunnel) {
+          tunnel.remote_port = parseInt((e.target as HTMLInputElement).value) || 0;
+        }
+      });
     });
   }
 
@@ -289,6 +454,22 @@ export class ConnectionDialog {
         } else {
           updatedConn.privateKey = undefined;
         }
+        // Save tunnel configurations
+        updatedConn.tunnels = this.tunnels.length > 0 ? this.tunnels : undefined;
+
+        // Save proxy jump configuration
+        const proxyHost = (this.dialog.querySelector('#proxy-host') as HTMLInputElement)?.value;
+        if (proxyHost) {
+          updatedConn.proxy_jump = {
+            host: proxyHost,
+            port: parseInt((this.dialog.querySelector('#proxy-port') as HTMLInputElement)?.value) || 22,
+            username: (this.dialog.querySelector('#proxy-username') as HTMLInputElement)?.value || '',
+            password: (this.dialog.querySelector('#proxy-password') as HTMLInputElement)?.value || undefined,
+          };
+        } else {
+          updatedConn.proxy_jump = undefined;
+        }
+
       } else if (type === 'ftp') {
         updatedConn.secure = (this.dialog.querySelector('#conn-secure') as HTMLInputElement).checked;
       }

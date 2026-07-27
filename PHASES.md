@@ -86,7 +86,68 @@ Proceed to SSH tunneling and proxy jump support.
 ---
 
 ## Phase 2: SSH Enhancement & Secure Access
-**Status**: SSH connections implemented (v0.9.5), but no tunneling/proxy support
+**Status**: Steps 1-2 **COMPLETE** (v0.9.7), Steps 3-4 pending
+**Completed**: 2026-07-26
+
+### Summary
+Phase 2 Steps 1-2 have been completed with SSH tunneling/port forwarding and proxy jump (bastion host) support.
+
+### Implemented (Steps 1-2)
+
+#### 1. SSH Tunnels/Port Forwarding ✅
+- Local port forwarding (local → remote)
+- Remote port forwarding (remote → local)  
+- Dynamic SOCKS proxy
+- Tunnel management UI
+- Multiple tunnels per connection
+
+#### 2. SSH Proxy Jump (Bastion Hosts) ✅
+- Connect through intermediate SSH jump hosts
+- Configure bastion host in connection dialog
+- Jump host authentication (password/key)
+- Visual indicators for proxy connections
+
+### Pending (Steps 3-4)
+
+#### 3. RDP/VNC Integration 🔄
+- RDP client support
+- VNC viewer integration
+- Remote desktop window
+
+#### 4. Expect Scripting 🔄
+- Pre/post connection commands
+- Automated responses
+- Script editor UI
+
+### Implementation Details
+
+**Backend (`src-tauri/src/ssh.rs`)**
+- ✅ `SshTunnel` structure with task handles
+- ✅ `TunnelType` enum (Local, Remote, Dynamic)
+- ✅ `create_ssh_tunnel`, `close_ssh_tunnel`, `list_ssh_tunnels` commands
+- ✅ `ProxyJumpConfig` for bastion configuration
+- ✅ Extended `SshConnectionOptions` with proxy and tunnel support
+
+**Frontend (`src/connection-dialog.ts`)**
+- ✅ SSH Tunnels UI section
+- ✅ Proxy Jump (Bastion) UI section
+- ✅ Tunnel type selector
+- ✅ Host/port configuration
+- ✅ Toggle for enabling proxy jump
+
+**Files Modified**
+- `src-tauri/src/ssh.rs` - Added tunnel and proxy support
+- `src/connection-dialog.ts` - UI for configuration
+- `src/connection-tree.ts` - Added `TunnelConfig` and `ProxyJumpConfig`
+- `src-tauri/src/lib.rs` - Registered new commands
+
+### Next Steps (Phase 2 Steps 3-4)
+- RDP/VNC remote desktop support
+- Expect scripting automation
+
+---
+
+## Phase 2 Original Planning
 
 ### Objectives
 - Enable secure SSH tunneling and proxy jumping
@@ -275,4 +336,4 @@ Proceed to SSH tunneling and proxy jump support.
 
 *Document maintained at `/home/csharp2a/work/casterm/PHASES.md`*  
 *Last updated: 2026-07-26*
-*Current Version: v0.9.6*
+*Current Version: v0.9.7*

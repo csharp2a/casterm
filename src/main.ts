@@ -132,7 +132,7 @@ class Casterm {
         <div class="status-bar">
           <span id="status-text">Ready</span>
           <span id="shell-info"></span>
-          <span class="version-display">v0.9.6</span>
+          <span class="version-display">v0.9.7</span>
         </div>
       </div>
     `;
