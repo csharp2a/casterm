@@ -8,6 +8,24 @@ import {
   getEncryptionStatus
 } from './crypto';
 
+export interface TunnelConfig {
+  id?: string;
+  tunnel_type: 'local' | 'remote' | 'dynamic';
+  local_host: string;
+  local_port: number;
+  remote_host?: string;
+  remote_port?: number;
+}
+
+export interface ProxyJumpConfig {
+  host: string;
+  port: number;
+  username: string;
+  password?: string;
+  privateKey?: string;
+  auth_type?: 'password' | 'key';
+}
+
 export interface Connection {
   id: string;
   name: string;
@@ -20,6 +38,8 @@ export interface Connection {
   auth_type?: 'password' | 'key';
   secure?: boolean;
   command?: string;
+  proxy_jump?: ProxyJumpConfig;
+  tunnels?: TunnelConfig[];
   children?: Connection[];
   expanded?: boolean;
 }

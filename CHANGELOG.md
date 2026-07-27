@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.7] - 2026-07-26
+
+### Phase 2 Steps 1-2: SSH Tunnels & Proxy Jump
+
+Major release adding SSH tunneling and bastion host support.
+
+#### Added
+
+**SSH Tunnels/Port Forwarding**
+- Local port forwarding (forward local port to remote)
+- Remote port forwarding (forward remote port to local)
+- Dynamic SOCKS proxy support
+- Tunnel configuration UI in connection dialog
+- Add/remove multiple tunnels per connection
+
+**SSH Proxy Jump (Bastion Hosts)**
+- Connect through intermediate SSH jump hosts
+- Configure bastion host in connection dialog
+- Support for jump host authentication (password/key)
+- Visual indicator for proxy jump connections
+
+**Backend SSH Enhancements**
+- `SshTunnel` data structure for tunnel management
+- `create_ssh_tunnel`, `close_ssh_tunnel`, `list_ssh_tunnels` commands
+- `ProxyJumpConfig` for bastion host configuration
+- Extended `SshConnectionOptions` with tunnel and proxy support
+
+**UI Improvements**
+- New "SSH Tunnels" section in connection dialog
+- New "Proxy Jump (Bastion)" section in connection dialog
+- Tunnel type selector (Local→Remote, Remote→Local, SOCKS)
+- Host/port configuration for tunnels
+- Toggle button for enabling/disabling proxy jump
+
+#### Technical Details
+
+**Updated Files:**
+- `src-tauri/src/ssh.rs` - Added tunnel and proxy jump support (+150 lines)
+- `src/connection-dialog.ts` - UI for tunnels and proxy configuration
+- `src/connection-tree.ts` - Added `TunnelConfig` and `ProxyJumpConfig` interfaces
+- `src-tauri/src/lib.rs` - Registered new SSH commands
+
+**Lines of Code:**
+- Rust (backend): ~1,500 lines (+100)
+- TypeScript (frontend): ~2,900 lines (+100)
+- **Total: ~4,400 lines** (+200)
+
 ## [0.9.6] - 2026-07-26
 
 ### Phase 1 Complete: FTP/FTPS/SFTP Implementation
